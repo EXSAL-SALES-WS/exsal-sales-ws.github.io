@@ -245,7 +245,8 @@ async function render(){
 function scopeSel(p){var GG=[];try{GG=window.vG?vG():[]}catch(e){}var sc=(p&&p.scope)||{t:'all'},v=sc.t==='team'?'g:'+sc.g:sc.t==='rep'?'r:'+sc.r:'all';
  var o='<option value="all"'+(v==='all'?' selected':'')+'>كل المبيعات</option><optgroup label="فريق كامل">'+GG.map(function(g,i){return '<option value="g:'+i+'"'+(v==='g:'+i?' selected':'')+'>'+esc(g.t+(g.m?' — '+g.m:''))+'</option>'}).join('')+'</optgroup><optgroup label="مندوب واحد">'+GG.map(function(g){return g.rows.filter(function(r){return !r.s}).map(function(r){return '<option value="r:'+esc(r.c)+'"'+(v==='r:'+r.c?' selected':'')+'>'+esc(r.n+' ('+r.c+') — '+g.t)+'</option>'}).join('')}).join('')+'</optgroup>';
  return '<div class="vsc"><label>البيانات التي يراها:</label><select class="vscs">'+o+'</select></div>'}
-function scopeOf(it){var v=(it.querySelector('.vscs')||{}).value||'all',GG=[];try{GG=vG()}catch(e){}
+function scopeOf(it){var o=scopeOf0(it);if(o.codes){var LT={'13':'23'};Object.keys(LT).forEach(function(k){if(o.codes.indexOf(LT[k])>=0&&o.codes.indexOf(k)<0)o.codes.push(k)})}return o}
+function scopeOf0(it){var v=(it.querySelector('.vscs')||{}).value||'all',GG=[];try{GG=vG()}catch(e){}
  if(v.indexOf('g:')===0){var gi=+v.slice(2),g=GG[gi]||{rows:[]},cs=[];g.rows.forEach(function(r){if(!r.s){cs.push(String(r.c));if(r.c2!=null)cs.push(String(r.c2))}});return{t:'team',g:gi,n:g.t,codes:cs}}
  if(v.indexOf('r:')===0){var rc=v.slice(2),cs2=[rc];GG.forEach(function(g){g.rows.forEach(function(r){if(!r.s&&String(r.c)===rc&&r.c2!=null)cs2.push(String(r.c2))})});return{t:'rep',r:rc,codes:cs2}}
  return{t:'all'}}
