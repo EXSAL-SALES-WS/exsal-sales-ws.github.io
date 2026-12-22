@@ -38,12 +38,15 @@ var SPEC={
 function S(x){return String(x==null?'':x)}
 function wo(o,f){var c={};for(var k in o)if(k!==f)c[k]=o[k];return c}
 function push(o,c,v){(o[c]=o[c]||[]).push(v)}
+var CSTM=null;function eqc(a,b){a=S(a).trim();b=S(b).trim();return a===b||(a!==''&&b!==''&&!isNaN(a)&&!isNaN(b)&&+a===+b)}
+function raOf(v){var cm=CSTM;if(!cm)return null;var rows=v.rows||[],cur=0,rd=v.meta&&v.meta.rd;if(rd){var p=String(rd).split('-');cur=(+p[0])*100+(+p[1])}if(!cur)rows.forEach(function(x){var k=x.y*100+x.m;if(k>cur)cur=k});
+ return function(x){if(x.y*100+x.m!==cur)return null;var e=cm[S(x.cc).trim()];if(!e||!e.rc||eqc(e.rc,x.rc))return null;var c=S(isNaN(e.rc)?e.rc:+e.rc);return c&&c.indexOf('/')<0?c:null}}
 function split(K,v){var sp=SPEC[K],o={};
  if(v==null){o._={nul:1};return o}
  if(sp.t==='shared'){o._={v:v};return o}
  if(K.indexOf('ls:')===0)v=JSON.parse(v);
  var f=sp.f,kf=sp.kf;
- if(sp.t==='arr'){o._=wo(v,f);(v[f]||[]).forEach(function(x){push(o,S(x[kf]),x)});return o}
+ if(sp.t==='arr'){o._=wo(v,f);var RA=K==='db:sales'?raOf(v):null;(v[f]||[]).forEach(function(x){var r=RA&&RA(x);if(r){var q={};for(var z in x)q[z]=x[z];q.ra=r;push(o,r,q)}else push(o,S(x[kf]),x)});return o}
  if(sp.t==='map1'){o._={};Object.keys(v).forEach(function(d){var D=v[d];if(!D||!D[f]){o._[d]={x:D};return}o._[d]={m:wo(D,f)};D[f].forEach(function(x){var c=S(x[kf]);o[c]=o[c]||{};push(o[c],d,x)})});return o}
  if(sp.t==='map2'){o._={};Object.keys(v).forEach(function(m){o._[m]={};Object.keys(v[m]||{}).forEach(function(n){var X=v[m][n];if(!X||!X[f]){o._[m][n]={x:X};return}o._[m][n]={m:wo(X,f)};X[f].forEach(function(x){var c=S(x[kf]);o[c]=o[c]||{};push(o[c],m+'\u0001'+n,x)})})});return o}
  if(sp.t==='omap'){o._=wo(v,f);var M=v[f]||{};Object.keys(M).forEach(function(cc){var e=M[cc],c=S(e&&e[kf]);if(!c)return;o[c]=o[c]||{};o[c][cc]=e});return o}
@@ -78,7 +81,7 @@ function merge(K,o){var sp=SPEC[K],sh=o._,v;
  return v}
 function pth(c,g,K,i){return 'part/'+c+'/'+g+'/'+K+'_'+i}
 async function getMeta(fs){var m=await fs.doc('part/_/any/_meta').get();return m.exists?(m.data().keys||{}):{}}
-async function write(fs,K,v,meta,extra){var sp=SPEC[K],o=split(K,v),codes={},old=(meta[K]&&meta[K].codes)||{};
+async function write(fs,K,v,meta,extra){if(K==='db:sales'){try{var cd=await idb('get','cst');CSTM=cd&&cd.map||null}catch(e){CSTM=null}}var sp=SPEC[K],o=split(K,v),codes={},old=(meta[K]&&meta[K].codes)||{};
  var cs=Object.keys(o).filter(function(c){return c!==''&&c.indexOf('/')<0&&c!=='.'&&c!=='..'});
  for(var x=0;x<cs.length;x++){var c=cs[x],t=await gz(JSON.stringify(o[c])),n=Math.max(1,Math.ceil(t.length/CH));codes[c]=n;
   var ps=[];for(var i=0;i<n;i++)ps.push(fs.doc(pth(c,sp.g,K,i)).set({t:t.slice(i*CH,(i+1)*CH)}));await Promise.all(ps)}
@@ -161,7 +164,7 @@ var UNSUB=null;if(AU)UNSUB=AU.onAuthStateChanged(async function(u){UNS.forEach(f
  },function(){msg('','<span class="st">حسابك ('+esc(u.email||'')+') بانتظار موافقة المسؤول. سيُفتح لك الموقع تلقائيًا بعد الموافقة.</span>'+outL())}));
 });
 
-var VER='1797940523';
+var VER='1797946140';
 function rlOk(why){try{var a=JSON.parse(sessionStorage.getItem('vrl')||'[]').filter(function(t){return Date.now()-t<60000});if(a.length>=2){console.log('reload blocked',why);vErr('loop:'+why);return false}a.push(Date.now());sessionStorage.setItem('vrl',JSON.stringify(a));return true}catch(e){return false}}
 window.vRlOk=rlOk;
 var LAST=Date.now();['pointerdown','keydown','input','change'].forEach(function(t){document.addEventListener(t,function(){LAST=Date.now()},true)});
