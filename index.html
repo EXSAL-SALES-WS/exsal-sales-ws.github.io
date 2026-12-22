@@ -93,7 +93,20 @@ async function read(fs,K,meta,sc,tabs){var e=meta[K];if(!e)return undefined;if(!
  if(e.codes.ALL&&allow(sc,tabs,e.g,'ALL'))cs=['_','ALL'];else cs=cs.filter(function(c){return c!=='ALL'&&allow(sc,tabs,e.g,c)});
  await Promise.all(cs.map(async function(c){var ps=[];for(var i=0;i<e.codes[c];i++)ps.push(fs.doc(pth(c,e.g,K,i)).get().then(function(d){return d.exists?d.data().t:''}));try{var t=(await Promise.all(ps)).join('');if(t)o[c]=JSON.parse(await ugz(t))}catch(x){}}));
  return merge(K,o)}
-window.vPART={SPEC:SPEC,split:split,merge:merge,getMeta:getMeta,write:write,read:read,gOk:gOk};
+function idb(op,key,val){return new Promise(function(res){try{var r=indexedDB.open("wsales",1);r.onupgradeneeded=function(){r.result.createObjectStore("kv")};r.onsuccess=function(){var db=r.result,tx=db.transaction("kv",op==="get"?"readonly":"readwrite"),st=tx.objectStore("kv"),q=op==="get"?st.get(key):(val===undefined?st.delete(key):st.put(val,key));q.onsuccess=function(){res(op==="get"?(q.result===undefined?null:q.result):true)};q.onerror=function(){res(null)}};r.onerror=function(){res(null)}}catch(e){res(null)}})}
+function LJ(k,d){try{var v=JSON.parse(localStorage.getItem(k)||'null');return v==null?d:v}catch(e){return d}}
+async function down(fs,meta,sc,tabs){var loc=LJ('fbkv',{}),ch=false,ks=Object.keys(SPEC).filter(function(k){return k.indexOf('st:')!==0&&meta[k]&&loc[k]!==meta[k].ver&&gOk(tabs,meta[k].g)});
+ var R=await Promise.all(ks.map(function(k){return read(fs,k,meta,sc,tabs).catch(function(){return undefined})}));
+ for(var x=0;x<ks.length;x++){var k=ks[x],v=R[x];if(v===undefined)continue;
+  if(k.indexOf('ls:')===0){if(v==null)localStorage.removeItem(k.slice(3));else localStorage.setItem(k.slice(3),v)}
+  else await idb(v==null?'del':'put',k.slice(3),v==null?undefined:v);
+  loc[k]=meta[k].ver;ch=true}
+ localStorage.setItem('fbkv',JSON.stringify(loc));return ch}
+async function statics(fs,meta,sc,tabs,sg){var K=['st:hist','st:cd','st:G','st:CT0'],c=await idb('get','stc');if(!c||c.sig!==sg)c={sig:sg,vers:{},data:{}};var miss=K.filter(function(k){return !(meta[k]&&c.vers[k]===meta[k].ver&&k in c.data)});
+ var R=await Promise.all(miss.map(function(k){return read(fs,k,meta,sc,tabs).catch(function(){return undefined})}));
+ var dirty=false;miss.forEach(function(k,i){if(R[i]!==undefined&&meta[k]){c.data[k]=R[i];c.vers[k]=meta[k].ver;dirty=true}else{c.data[k]=R[i]}});
+ if(dirty)idb('put','stc',c);return K.map(function(k){return c.data[k]})}
+window.vPART={idb:idb,down:down,statics:statics,SPEC:SPEC,split:split,merge:merge,getMeta:getMeta,write:write,read:read,gOk:gOk};
 })();
 </script>
 <script>
@@ -128,7 +141,7 @@ var FM=-1,R0=null,PS=null,UNS=[];
 function ferr(e){var c=e&&e.code||'';return ({'auth/invalid-credential':'البريد أو كلمة المرور غير صحيحة','auth/wrong-password':'البريد أو كلمة المرور غير صحيحة','auth/user-not-found':'لا يوجد حساب بهذا البريد. اختر «حساب جديد».','auth/invalid-login-credentials':'البريد أو كلمة المرور غير صحيحة','auth/email-already-in-use':'هذا البريد مسجّل من قبل. اختر «تسجيل الدخول».','auth/weak-password':'كلمة المرور 6 أحرف على الأقل','auth/invalid-email':'اكتب بريدًا إلكترونيًا صحيحًا','auth/too-many-requests':'محاولات كثيرة، انتظر قليلًا ثم حاول مرة أخرى','auth/network-request-failed':'تعذّر الاتصال بالإنترنت'})[c]||'حدث خطأ، حاول مرة أخرى'}
 var UNSUB=null;if(AU)UNSUB=AU.onAuthStateChanged(async function(u){UNS.forEach(function(f){try{f()}catch(e){}});UNS=[];
  if(!u){OWN=false;PERM=null;lock();FM=-1;return form(0)}
- try{await u.reload();u=AU.currentUser||u;if(u.emailVerified){var tr=await u.getIdTokenResult();if(!tr.claims.email_verified)await u.getIdToken(true)}}catch(e){}ME=u.uid;DB=FS;OWN=false;try{await FS.doc('perms/_admin').get();OWN=true}catch(e){OWN=false}
+ ME=u.uid;DB=FS;OWN=false;try{await FS.doc('perms/_admin').get();OWN=true}catch(e){OWN=false}
 
  U={isOwner:async function(){return OWN},id:async function(){return ME},profiles:async function(){return {}}};
  msg('جارٍ تحميل البيانات…');
@@ -145,13 +158,15 @@ var UNSUB=null;if(AU)UNSUB=AU.onAuthStateChanged(async function(u){UNS.forEach(f
  },function(){msg('','<span class="st">حسابك ('+esc(u.email||'')+') بانتظار موافقة المسؤول. سيُفتح لك الموقع تلقائيًا بعد الموافقة.</span>'+outL())}));
 });
 
+var VER='1797915698';
 function sig(p){return 'p2|'+JSON.stringify(p.scope||{t:'all'})+'|'+JSON.stringify(p.tabs||null)}
 function ub(k){return Uint8Array.from(atob(k.replace(/-/g,'+').replace(/_/g,'/')),function(c){return c.charCodeAt(0)})}
-async function dec(k,f){var key=await crypto.subtle.importKey('raw',ub(k),'AES-GCM',false,['decrypt']);
- var buf=new Uint8Array(await (await fetch(f+'?v='+Date.now(),{cache:'no-store'})).arrayBuffer());
+async function dec(k,f){return decB(k,await (await fetch(f+'?v='+VER)).arrayBuffer())}
+async function decB(k,ab){var key=await crypto.subtle.importKey('raw',ub(k),'AES-GCM',false,['decrypt']);
+ var buf=new Uint8Array(ab);
  var pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},key,buf.slice(12));
  return await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).text()}
-async function wipe(){var ks=['sales','cst','debts','debt','stock','wkw'];for(var i=0;i<ks.length;i++){await new Promise(function(res){try{var r=indexedDB.open('wsales',1);r.onupgradeneeded=function(){r.result.createObjectStore('kv')};r.onsuccess=function(){try{var tx=r.result.transaction('kv','readwrite');tx.objectStore('kv').delete(ks[i]);tx.oncomplete=res;tx.onerror=res}catch(e){res()}};r.onerror=res}catch(e){res()}})}
+async function wipe(){var ks=['sales','cst','debts','debt','stock','wkw','stc'];for(var i=0;i<ks.length;i++){await new Promise(function(res){try{var r=indexedDB.open('wsales',1);r.onupgradeneeded=function(){r.result.createObjectStore('kv')};r.onsuccess=function(){try{var tx=r.result.transaction('kv','readwrite');tx.objectStore('kv').delete(ks[i]);tx.oncomplete=res;tx.onerror=res}catch(e){res()}};r.onerror=res}catch(e){res()}})}
  ['roster_v2','gmonths_v1','contests_v1','ctarget_v1','ctm_v1','itmcom_v1','aco_v1','wkman_v1','vwknw_v1','vwkfz_v2','vwkfc_v2','mig_v3','mig_v4','vdaily_v2','fbkv','goals_v1'].forEach(function(k){localStorage.removeItem(k)})}
 function J(x){return JSON.stringify(x).replace(/</g,'\\u003c')}
 function rep(h,a,b){var i=h.indexOf(a);return i<0?h:h.slice(0,i)+b+h.slice(i+a.length)}
@@ -166,12 +181,13 @@ async function boot(u){try{
   if(!ka)return msg('','<span class="st">الموقع يحتاج تفعيل المسؤول. افتح رابط التفعيل الذي أرسله لك المطوّر وأنت مسجّل بحساب المسؤول.</span>'+outL());
   html=await dec(ka,'admin.enc');
  }else{
-  var kd=await FS.doc('data/_key').get().catch(function(){return null}),k=kd&&kd.exists?kd.data().k:'';
+  var P=window.vPART,sc=PS.scope||{t:'all'},tb=PS.tabs||null,sg=sig(PS);
+  var wp=localStorage.getItem('vsig')!==sg?wipe().then(function(){localStorage.setItem('vscope',JSON.stringify(sc));localStorage.setItem('vtabs',JSON.stringify(tb));localStorage.setItem('vsig',sg)}):Promise.resolve();
+  var q=await Promise.all([FS.doc('data/_key').get().catch(function(){return null}),fetch('view.enc?v='+VER).then(function(r){return r.arrayBuffer()}),P.getMeta(FS),wp]);
+  var k=q[0]&&q[0].exists?q[0].data().k:'';
   if(!k)return msg('','<span class="st">الموقع لم يُفعَّل بعد. تواصل مع مسؤول الموقع.</span>'+outL());
-  html=await dec(k,'view.enc');
-  var sg=sig(PS);if(localStorage.getItem('vsig')!==sg){await wipe();localStorage.setItem('vscope',JSON.stringify(PS.scope||{t:'all'}));localStorage.setItem('vtabs',JSON.stringify(PS.tabs||null));localStorage.setItem('vsig',sg)}
-  var P=window.vPART,meta=await P.getMeta(FS),sc=PS.scope||{t:'all'},tb=PS.tabs||null;
-  var R=await Promise.all(['st:hist','st:cd','st:G','st:CT0'].map(function(K){return P.read(FS,K,meta,sc,tb).catch(function(e){console.log(K,e);return undefined})}));
+  var meta=q[2];
+  var R2=await Promise.all([decB(k,q[1]),P.statics(FS,meta,sc,tb,sg),P.down(FS,meta,sc,tb)]);html=R2[0];var R=R2[1];
   var H=R[0]||{p:[],c:[],i:[],r:[],meta:{name:'',rd:'',rows:0}},C=R[1]||{codes:[],names:[],im:{},rows:[]},G=R[2]||[],T=R[3]||{};
   if(H.meta)H.meta.rows=H.r.length;
   html=rep(html,'@@HIST@@',J(H));html=rep(html,'@@CD@@',J(C));html=rep(html,'@@G@@',J(G));html=rep(html,'@@CT0@@',J(T));
