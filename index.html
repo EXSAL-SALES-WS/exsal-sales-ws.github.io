@@ -153,15 +153,17 @@ var UNSUB=null;if(AU)UNSUB=AU.onAuthStateChanged(async function(u){UNS.forEach(f
  if(OWN){try{if(window.vSyncDown&&await vSyncDown())return}catch(e){}PERM=null;unlock();admin();pres();outB();if(window.vSyncUp)vSyncUp();return}
  step('perms');UNS.push(DB.doc('perms/'+ME).onSnapshot(async function(s){PS=s.exists?s.data():null;step('perms-ok');
   if(PS&&PS.status==='approved'&&window.vLOADER)return boot(u);
-  if(PS&&PS.status==='approved'&&localStorage.getItem('vsig')!==sig(PS)){location.reload();return}
-  if(PS&&PS.status==='approved'){step('sync');try{if(window.vSyncDown&&await vSyncDown())return}catch(e){vErr(e)}PERM=PS;unlock();pres();outB();return}
+  if(PS&&PS.status==='approved'&&localStorage.getItem('vsig')!==sig(PS)){if(rlOk('sig')){location.reload();return}}
+  if(PS&&PS.status==='approved'){step('sync');try{if(window.vSyncDown)vSyncDown(true).catch(function(e){vErr(e)})}catch(e){vErr(e)}PERM=PS;unlock();pres();outB();return}
   PERM=null;lock();
   if(PS&&PS.status==='denied')return msg('','<span class="st">تم رفض طلب الدخول. تواصل مع مسؤول الموقع.</span>'+outL());
   msg('','<span class="st">حسابك ('+esc(u.email||'')+') بانتظار موافقة المسؤول. سيُفتح لك الموقع تلقائيًا بعد الموافقة.</span>'+(u.emailVerified?'':'<div class="vhn">إذا كنت مسؤول الموقع: أكّد بريدك من الرابط الذي يصلك (افحص مجلد Spam / الرسائل غير المرغوب فيها أيضًا) ثم أعد تحميل الصفحة.</div><button type="button" class="vlk" onclick="vResend(this)">إعادة إرسال رابط التأكيد</button><button type="button" class="vlk" onclick="location.reload()">أكّدت بريدي — تحديث</button>')+outL());
  },function(){msg('','<span class="st">حسابك ('+esc(u.email||'')+') بانتظار موافقة المسؤول. سيُفتح لك الموقع تلقائيًا بعد الموافقة.</span>'+outL())}));
 });
 
-var VER='1797925832';
+var VER='1797926828';
+function rlOk(why){try{var a=JSON.parse(sessionStorage.getItem('vrl')||'[]').filter(function(t){return Date.now()-t<60000});if(a.length>=2){console.log('reload blocked',why);vErr('loop:'+why);return false}a.push(Date.now());sessionStorage.setItem('vrl',JSON.stringify(a));return true}catch(e){return false}}
+window.vRlOk=rlOk;
 function sig(p){return 'p3|'+JSON.stringify(p.scope||{t:'none'})+'|'+JSON.stringify(p.tabs||null)}
 function ub(k){return Uint8Array.from(atob(k.replace(/-/g,'+').replace(/_/g,'/')),function(c){return c.charCodeAt(0)})}
 async function dec(k,f){return decB(k,await (await fetch(f+'?v='+VER)).arrayBuffer())}
