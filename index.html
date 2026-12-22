@@ -161,7 +161,7 @@ var UNSUB=null;if(AU)UNSUB=AU.onAuthStateChanged(async function(u){UNS.forEach(f
  },function(){msg('','<span class="st">حسابك ('+esc(u.email||'')+') بانتظار موافقة المسؤول. سيُفتح لك الموقع تلقائيًا بعد الموافقة.</span>'+outL())}));
 });
 
-var VER='1797921860';
+var VER='1797923899';
 function sig(p){return 'p2|'+JSON.stringify(p.scope||{t:'all'})+'|'+JSON.stringify(p.tabs||null)}
 function ub(k){return Uint8Array.from(atob(k.replace(/-/g,'+').replace(/_/g,'/')),function(c){return c.charCodeAt(0)})}
 async function dec(k,f){return decB(k,await (await fetch(f+'?v='+VER)).arrayBuffer())}
@@ -235,15 +235,15 @@ function admin(){
  b.onclick=function(){box.classList.add('on');render()};
  box.addEventListener('click',function(e){if(e.target===box||e.target.closest('.x'))box.classList.remove('on')});
  if(!DB)return;
- DB.collection('reqs').onSnapshot(function(s){RQ={};s.docs.forEach(function(x){RQ[x.id]=x.data()});upd()},function(){});
- DB.collection('perms').onSnapshot(function(s){PM={};s.docs.forEach(function(x){PM[x.id]=x.data()});upd()},function(){});
- DB.collection('pres').onSnapshot(function(s){var N={};s.docs.forEach(function(x){N[x.id]=x.data()});Object.keys(N).forEach(function(k){if(PR0&&isOn(N[k])&&!(PR[k]&&isOn(PR[k])))joinT(k,N[k])});PR=N;PR0=true;upd()},function(){});
+ DB.collection('reqs').onSnapshot(function(s){RQ={};delete AER.reqs;s.docs.forEach(function(x){RQ[x.id]=x.data()});upd()},function(e){AER.reqs=e&&e.code||'err';upd()});
+ DB.collection('perms').onSnapshot(function(s){PM={};delete AER.perms;s.docs.forEach(function(x){PM[x.id]=x.data()});upd()},function(e){AER.perms=e&&e.code||'err';upd()});
+ DB.collection('pres').onSnapshot(function(s){var N={};s.docs.forEach(function(x){N[x.id]=x.data()});Object.keys(N).forEach(function(k){if(PR0&&isOn(N[k])&&!(PR[k]&&isOn(PR[k])))joinT(k,N[k])});PR=N;PR0=true;delete AER.pres;upd()},function(e){AER.pres=e&&e.code||'err';upd()});
  setInterval(function(){upd(1)},20000);
  box.addEventListener('click',act);
  box.addEventListener('change',function(e){var it=e.target.closest&&e.target.closest('[data-u]');if(it)DRF[it.dataset.u]=1});
  box.addEventListener('click',function(e){var h=e.target.closest('.vhd');if(!h)return;var it=h.closest('[data-u]'),id=it.dataset.u;OPN[id]=!OPN[id];it.classList.toggle('op',!!OPN[id])});
 }
-var DRF={};
+var DRF={},AER={};
 function svT(t,ok){var e=d.getElementById('vSvT');if(!e){e=d.createElement('div');e.id='vSvT';e.style.cssText='position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:100000;padding:10px 20px;border-radius:999px;font-weight:700;font-size:14px;color:#fff;direction:rtl;box-shadow:0 6px 20px rgba(0,0,0,.25);transition:opacity .3s';d.body.appendChild(e)}e.textContent=t;e.style.background=ok?'#15803d':'#b42318';e.style.opacity='1';clearTimeout(e._t);e._t=setTimeout(function(){e.style.opacity='0'},2800)}
 function pend(){return Object.keys(RQ).filter(function(k){return !PM[k]})}
 function upd(q){var on=Object.keys(PR).filter(function(k){return isOn(PR[k])}).length,od=d.querySelector('#vAdmB .von');if(!od&&d.getElementById('vAdmB')){od=d.createElement('span');od.className='von';d.getElementById('vAdmB').appendChild(od)}if(od){od.textContent=on;od.style.display=on?'':'none';od.title=on+' متصل الآن'}if(q){if(box&&box.classList.contains('on'))render();return}var p=pend(),bd=d.querySelector('#vAdmB .bdg');if(bd){bd.textContent=p.length;bd.style.display=p.length?'':'none'}
@@ -263,7 +263,7 @@ async function render(){
   +'<div class="bt"><button type="button" class="vb" data-a="ok">'+(p&&p.status==='approved'?'حفظ الصلاحيات':'موافقة وفتح الموقع')+'</button>'+(p&&p.status==='approved'?'<button type="button" class="vb g" data-a="no">إلغاء الصلاحية</button>':(!p?'<button type="button" class="vb g" data-a="no">رفض</button>':''))+(p?'<button type="button" class="vb g" data-a="del">حذف</button>':'')+'</div></div></div>'}
  var p=pend(),a=ids.filter(function(k){return PM[k]});
  var SV={};Object.keys(DRF).forEach(function(id){var it=box.querySelector('[data-u="'+id+'"]');if(!it)return;SV[id]={t:[].map.call(it.querySelectorAll('.tb input'),function(x){return [x.value,x.checked]}),s:(it.querySelector('.vscs')||{}).value}});
- box.innerHTML='<div class="ac"><button type="button" class="x" aria-label="إغلاق">×</button><h2>المستخدمون والصلاحيات</h2><div class="emp">اختر التبويبات التي يراها كل شخص ثم اضغط موافقة.</div><h3>المتصلون الآن ('+ids.filter(function(k){return isOn(PR[k])}).length+')</h3>'+(ids.filter(function(k){return isOn(PR[k])}).map(function(k){var q=ps[k]||{};return '<span class="von2">● '+esc(q.name||(RQ[k]||{}).email||'مستخدم')+'</span>'}).join(' ')||'<div class="emp">لا يوجد أحد متصل الآن.</div>')+'<h3>طلبات جديدة ('+p.length+')</h3>'+(p.length?p.map(row).join(''):'<div class="emp">لا توجد طلبات جديدة.</div>')+'<h3>المستخدمون ('+a.length+')</h3>'+(a.length?a.map(row).join(''):'<div class="emp">لا يوجد مستخدمون بعد.</div>')+'</div>';
+ box.innerHTML='<div class="ac"><button type="button" class="x" aria-label="إغلاق">×</button><h2>المستخدمون والصلاحيات</h2>'+(Object.keys(AER).length?'<div class="emp" style="color:#b42318;font-weight:700">تعذّر تحميل قائمة المستخدمين من Firebase ('+esc(Object.keys(AER).map(function(k){return k+': '+AER[k]}).join('، '))+'). تأكد من نشر قواعد Firestore الجديدة ثم أعد تحميل الصفحة.</div>':'')+'<div class="emp">اختر التبويبات التي يراها كل شخص ثم اضغط موافقة.</div><h3>المتصلون الآن ('+ids.filter(function(k){return isOn(PR[k])}).length+')</h3>'+(ids.filter(function(k){return isOn(PR[k])}).map(function(k){var q=ps[k]||{};return '<span class="von2">● '+esc(q.name||(RQ[k]||{}).email||'مستخدم')+'</span>'}).join(' ')||'<div class="emp">لا يوجد أحد متصل الآن.</div>')+'<h3>طلبات جديدة ('+p.length+')</h3>'+(p.length?p.map(row).join(''):'<div class="emp">لا توجد طلبات جديدة.</div>')+'<h3>المستخدمون ('+a.length+')</h3>'+(a.length?a.map(row).join(''):'<div class="emp">لا يوجد مستخدمون بعد.</div>')+'</div>';
  Object.keys(SV).forEach(function(id){var it=box.querySelector('[data-u="'+id+'"]');if(!it)return;var v=SV[id];v.t.forEach(function(e){var x=it.querySelector('.tb input[value="'+e[0]+'"]');if(x)x.checked=e[1]});var q=it.querySelector('.vscs');if(q&&v.s!=null)q.value=v.s});
 }
 function scopeSel(p){var GG=[];try{GG=window.vG?vG():[]}catch(e){}var sc=(p&&p.scope)||{t:'all'},v=sc.t==='team'?'g:'+sc.g:sc.t==='rep'?'r:'+sc.r:'all';
