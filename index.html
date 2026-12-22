@@ -161,8 +161,8 @@ var UNSUB=null;if(AU)UNSUB=AU.onAuthStateChanged(async function(u){UNS.forEach(f
  },function(){msg('','<span class="st">حسابك ('+esc(u.email||'')+') بانتظار موافقة المسؤول. سيُفتح لك الموقع تلقائيًا بعد الموافقة.</span>'+outL())}));
 });
 
-var VER='1797925572';
-function sig(p){return 'p2|'+JSON.stringify(p.scope||{t:'all'})+'|'+JSON.stringify(p.tabs||null)}
+var VER='1797925832';
+function sig(p){return 'p3|'+JSON.stringify(p.scope||{t:'none'})+'|'+JSON.stringify(p.tabs||null)}
 function ub(k){return Uint8Array.from(atob(k.replace(/-/g,'+').replace(/_/g,'/')),function(c){return c.charCodeAt(0)})}
 async function dec(k,f){return decB(k,await (await fetch(f+'?v='+VER)).arrayBuffer())}
 async function decB(k,ab){var key=await crypto.subtle.importKey('raw',ub(k),'AES-GCM',false,['decrypt']);
@@ -184,7 +184,8 @@ async function boot(u){try{
   if(!ka)return msg('','<span class="st">الموقع يحتاج تفعيل المسؤول. افتح رابط التفعيل الذي أرسله لك المطوّر وأنت مسجّل بحساب المسؤول.</span>'+outL());
   html=await dec(ka,'admin.enc');
  }else{
-  var P=window.vPART,sc=PS.scope||{t:'all'},tb=PS.tabs||null,sg=sig(PS);
+  if(!PS.scope||PS.scope.t==='none'){await wipe();localStorage.setItem('vsig',sig(PS));return msg('','<span class="st">تمت الموافقة على حسابك، لكن المسؤول لم يحدد بعد البيانات التي تراها. سيُفتح لك الموقع تلقائيًا بعد تحديدها.</span>'+outL())}
+  var P=window.vPART,sc=PS.scope,tb=PS.tabs||null,sg=sig(PS);
   var wp=localStorage.getItem('vsig')!==sg?wipe().then(function(){localStorage.setItem('vscope',JSON.stringify(sc));localStorage.setItem('vtabs',JSON.stringify(tb));localStorage.setItem('vsig',sg)}):Promise.resolve();
   step('boot-fetch');var q=await Promise.all([FS.doc('data/_key').get().catch(function(){return null}),fetch('view.enc?v='+VER).then(function(r){return r.arrayBuffer()}),P.getMeta(FS),wp]);
   var k=q[0]&&q[0].exists?q[0].data().k:'';
@@ -254,7 +255,7 @@ async function render(){
  var ps={};try{ps=await U.profiles(ids)||{}}catch(e){}
  var T=allTabs();
  function row(id){var r=RQ[id]||{},p=PM[id],pr=ps[id]||{},nm=pr.name||r.email||'مستخدم',em=pr.email||'';
-  var st=!p?'<span class="pl p">بانتظار الموافقة</span>':p.status==='approved'?'<span class="pl a">مفعّل'+(p.scope&&p.scope.t==='team'?' · فريق':p.scope&&p.scope.t==='rep'?' · مندوب':'')+'</span>':'<span class="pl d">مرفوض</span>';
+  var st=!p?'<span class="pl p">بانتظار الموافقة</span>':p.status==='approved'?'<span class="pl a">مفعّل'+(p.scope&&p.scope.t==='team'?' · فريق':p.scope&&p.scope.t==='rep'?' · مندوب':p.scope&&p.scope.t==='all'?' · الكل':' · بلا بيانات')+'</span>':'<span class="pl d">مرفوض</span>';
   var sel=p&&p.tabs?p.tabs:T.map(function(t){return t.id});
   var pv=PR[id],ps2=isOn(pv)?'<span class="vps on">● متصل الآن'+(pv.tab&&tnm(pv.tab)?' · '+esc(tnm(pv.tab)):'')+'</span>':(pv&&pv.at?'<span class="vps">آخر ظهور '+ago(pv.at)+'</span>':'<span class="vps">لم يدخل بعد</span>');
    return '<div class="it'+(OPN[id]?' op':'')+'" data-u="'+esc(id)+'"><div class="vhd"><span class="nm">'+esc(nm)+'</span>'+st+ps2+'<span class="var">▾</span></div><div class="vdt">'+(r.email?'<span class="em">بريد الدخول: '+esc(r.email)+'</span>':'')+(r.note?'<div class="nt">'+esc(r.note)+'</div>':'')+(r.at?'<div class="nt">تاريخ الطلب: '+esc(new Date(r.at).toLocaleString('ar-SA-u-nu-latn'))+'</div>':'')
@@ -266,14 +267,14 @@ async function render(){
  box.innerHTML='<div class="ac"><button type="button" class="x" aria-label="إغلاق">×</button><h2>المستخدمون والصلاحيات</h2>'+(Object.keys(AER).length?'<div class="emp" style="color:#b42318;font-weight:700">تعذّر تحميل قائمة المستخدمين من Firebase ('+esc(Object.keys(AER).map(function(k){return k+': '+AER[k]}).join('، '))+'). تأكد من نشر قواعد Firestore الجديدة ثم أعد تحميل الصفحة.</div>':'')+'<div class="emp">اختر التبويبات التي يراها كل شخص ثم اضغط موافقة.</div><h3>المتصلون الآن ('+ids.filter(function(k){return isOn(PR[k])}).length+')</h3>'+(ids.filter(function(k){return isOn(PR[k])}).map(function(k){var q=ps[k]||{};return '<span class="von2">● '+esc(q.name||(RQ[k]||{}).email||'مستخدم')+'</span>'}).join(' ')||'<div class="emp">لا يوجد أحد متصل الآن.</div>')+'<h3>طلبات جديدة ('+p.length+')</h3>'+(p.length?p.map(row).join(''):'<div class="emp">لا توجد طلبات جديدة.</div>')+'<h3>المستخدمون ('+a.length+')</h3>'+(a.length?a.map(row).join(''):'<div class="emp">لا يوجد مستخدمون بعد.</div>')+'</div>';
  Object.keys(SV).forEach(function(id){var it=box.querySelector('[data-u="'+id+'"]');if(!it)return;var v=SV[id];v.t.forEach(function(e){var x=it.querySelector('.tb input[value="'+e[0]+'"]');if(x)x.checked=e[1]});var q=it.querySelector('.vscs');if(q&&v.s!=null)q.value=v.s});
 }
-function scopeSel(p){var GG=[];try{GG=window.vG?vG():[]}catch(e){}var sc=(p&&p.scope)||{t:'all'},v=sc.t==='team'?'g:'+sc.g:sc.t==='rep'?'r:'+sc.r:'all';
- var o='<option value="all"'+(v==='all'?' selected':'')+'>كل المبيعات</option><optgroup label="فريق كامل">'+GG.map(function(g,i){return '<option value="g:'+i+'"'+(v==='g:'+i?' selected':'')+'>'+esc(g.t+(g.m?' — '+g.m:''))+'</option>'}).join('')+'</optgroup><optgroup label="مندوب واحد">'+GG.map(function(g){return g.rows.filter(function(r){return !r.s}).map(function(r){return '<option value="r:'+esc(r.c)+'"'+(v==='r:'+r.c?' selected':'')+'>'+esc(r.n+' ('+r.c+') — '+g.t)+'</option>'}).join('')}).join('')+'</optgroup>';
+function scopeSel(p){var GG=[];try{GG=window.vG?vG():[]}catch(e){}var sc=(p&&p.scope)||{t:'none'},v=sc.t==='team'?'g:'+sc.g:sc.t==='rep'?'r:'+sc.r:sc.t==='all'?'all':'none';
+ var o='<option value="none"'+(v==='none'?' selected':'')+'>— لم يُحدد (لا يرى بيانات) —</option><option value="all"'+(v==='all'?' selected':'')+'>كل المبيعات</option><optgroup label="فريق كامل">'+GG.map(function(g,i){return '<option value="g:'+i+'"'+(v==='g:'+i?' selected':'')+'>'+esc(g.t+(g.m?' — '+g.m:''))+'</option>'}).join('')+'</optgroup><optgroup label="مندوب واحد">'+GG.map(function(g){return g.rows.filter(function(r){return !r.s}).map(function(r){return '<option value="r:'+esc(r.c)+'"'+(v==='r:'+r.c?' selected':'')+'>'+esc(r.n+' ('+r.c+') — '+g.t)+'</option>'}).join('')}).join('')+'</optgroup>';
  return '<div class="vsc"><label>البيانات التي يراها:</label><select class="vscs">'+o+'</select></div>'}
 function scopeOf(it){var o=scopeOf0(it);if(o.codes){var LT={'13':'23'};Object.keys(LT).forEach(function(k){if(o.codes.indexOf(LT[k])>=0&&o.codes.indexOf(k)<0)o.codes.push(k)})}return o}
-function scopeOf0(it){var v=(it.querySelector('.vscs')||{}).value||'all',GG=[];try{GG=vG()}catch(e){}
+function scopeOf0(it){var v=(it.querySelector('.vscs')||{}).value||'none',GG=[];try{GG=vG()}catch(e){}
  if(v.indexOf('g:')===0){var gi=+v.slice(2),g=GG[gi]||{rows:[]},cs=[];g.rows.forEach(function(r){if(!r.s){cs.push(String(r.c));if(r.c2!=null)cs.push(String(r.c2))}});return{t:'team',g:gi,n:g.t,codes:cs}}
  if(v.indexOf('r:')===0){var rc=v.slice(2),cs2=[rc];GG.forEach(function(g){g.rows.forEach(function(r){if(!r.s&&String(r.c)===rc&&r.c2!=null)cs2.push(String(r.c2))})});return{t:'rep',r:rc,codes:cs2}}
- return{t:'all'}}
+ return v==='all'?{t:'all'}:{t:'none',codes:[]}}
 
 function act(e){var b=e.target.closest('button[data-a]');if(!b)return;var it=b.closest('[data-u]'),id=it.dataset.u,k=b.dataset.a;b.disabled=true;delete DRF[id];
  var w;if(k==='ok'){var tabs=[].map.call(it.querySelectorAll('.tb input:checked'),function(i){return i.value});w=DB.doc('perms/'+id).set({status:'approved',tabs:tabs,scope:scopeOf(it),at:Date.now()})}
