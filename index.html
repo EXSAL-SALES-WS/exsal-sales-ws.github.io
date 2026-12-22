@@ -225,6 +225,7 @@ function admin(){
  box.addEventListener('click',function(e){var h=e.target.closest('.vhd');if(!h)return;var it=h.closest('[data-u]'),id=it.dataset.u;OPN[id]=!OPN[id];it.classList.toggle('op',!!OPN[id])});
 }
 var DRF={};
+function svT(t,ok){var e=d.getElementById('vSvT');if(!e){e=d.createElement('div');e.id='vSvT';e.style.cssText='position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:100000;padding:10px 20px;border-radius:999px;font-weight:700;font-size:14px;color:#fff;direction:rtl;box-shadow:0 6px 20px rgba(0,0,0,.25);transition:opacity .3s';d.body.appendChild(e)}e.textContent=t;e.style.background=ok?'#15803d':'#b42318';e.style.opacity='1';clearTimeout(e._t);e._t=setTimeout(function(){e.style.opacity='0'},2800)}
 function pend(){return Object.keys(RQ).filter(function(k){return !PM[k]})}
 function upd(q){var on=Object.keys(PR).filter(function(k){return isOn(PR[k])}).length,od=d.querySelector('#vAdmB .von');if(!od&&d.getElementById('vAdmB')){od=d.createElement('span');od.className='von';d.getElementById('vAdmB').appendChild(od)}if(od){od.textContent=on;od.style.display=on?'':'none';od.title=on+' متصل الآن'}if(q){if(box&&box.classList.contains('on'))render();return}var p=pend(),bd=d.querySelector('#vAdmB .bdg');if(bd){bd.textContent=p.length;bd.style.display=p.length?'':'none'}
  if(seenP&&p.some(function(k){return seenP.indexOf(k)<0}))toast();seenP=p;if(box&&box.classList.contains('on'))render()}
@@ -260,7 +261,8 @@ function act(e){var b=e.target.closest('button[data-a]');if(!b)return;var it=b.c
  else if(k==='no')w=DB.doc('perms/'+id).set({status:'denied',tabs:[],at:Date.now()});
  else if(k==='rst')w=DB.doc('reqs/'+id).set(Object.assign({},RQ[id]||{},{ph:null}));
  else w=Promise.all([DB.doc('perms/'+id).delete(),DB.doc('reqs/'+id).delete()]);
- w.catch(function(){b.disabled=false;b.textContent='تعذّر الحفظ، حاول مجددًا'});
+ var okm={ok:'✓ تم حفظ الصلاحيات',no:'✓ تم إلغاء الصلاحية',rst:'✓ تم',del:'✓ تم حذف المستخدم'}[k]||'✓ تم';
+ w.then(function(){svT(okm,1)},function(){b.disabled=false;b.textContent='تعذّر الحفظ، حاول مجددًا';svT('⚠️ تعذّر الحفظ، حاول مجددًا',0)});
 }
 })();
 </script>
