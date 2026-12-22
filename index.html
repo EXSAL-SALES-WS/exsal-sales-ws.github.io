@@ -161,9 +161,17 @@ var UNSUB=null;if(AU)UNSUB=AU.onAuthStateChanged(async function(u){UNS.forEach(f
  },function(){msg('','<span class="st">حسابك ('+esc(u.email||'')+') بانتظار موافقة المسؤول. سيُفتح لك الموقع تلقائيًا بعد الموافقة.</span>'+outL())}));
 });
 
-var VER='1797930046';
+var VER='1797931208';
 function rlOk(why){try{var a=JSON.parse(sessionStorage.getItem('vrl')||'[]').filter(function(t){return Date.now()-t<60000});if(a.length>=2){console.log('reload blocked',why);vErr('loop:'+why);return false}a.push(Date.now());sessionStorage.setItem('vrl',JSON.stringify(a));return true}catch(e){return false}}
 window.vRlOk=rlOk;
+var LAST=Date.now();['pointerdown','keydown','input','change'].forEach(function(t){document.addEventListener(t,function(){LAST=Date.now()},true)});
+function idle(){var a=document.getElementById('vAdm');if(a&&a.classList.contains('on'))return false;if(typeof DRF!=='undefined'&&Object.keys(DRF).length)return false;var si=document.getElementById('vSyncI');if(si&&si.className==='s1')return false;return document.hidden||Date.now()-LAST>45000}
+function goNew(v){try{if(sessionStorage.getItem('vupd')===v)return;sessionStorage.setItem('vupd',v)}catch(e){return}var t=document.createElement('div');t.style.cssText='position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:100001;background:#1b1840;color:#fff;padding:10px 18px;border-radius:999px;font-weight:700;direction:rtl';t.textContent='⟳ يوجد تحديث جديد للموقع، جارٍ التحديث…';document.body.appendChild(t);setTimeout(function(){location.replace(location.pathname+'?v='+v)},1200)}
+var PEND=null;
+async function chkVer(){if(window.vLOADER||VER.indexOf('@')>=0)return;try{var r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;var v=(await r.text()).trim();if(v&&v!==VER&&/^\d+$/.test(v))PEND=v}catch(e){}
+ if(!PEND&&!OWN&&window.vSyncDown&&PERM){try{if(await vSyncDown('ask'))PEND='data'}catch(e){}}
+ if(PEND&&idle()){if(PEND==='data'){if(rlOk('data')){PEND=null;location.reload()}}else goNew(PEND)}}
+setInterval(chkVer,60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)setTimeout(chkVer,500)});
 function sig(p){return 'p3|'+JSON.stringify(p.scope||{t:'none'})+'|'+JSON.stringify(p.tabs||null)}
 function ub(k){return Uint8Array.from(atob(k.replace(/-/g,'+').replace(/_/g,'/')),function(c){return c.charCodeAt(0)})}
 async function dec(k,f){return decB(k,await (await fetch(f+'?v='+VER)).arrayBuffer())}
