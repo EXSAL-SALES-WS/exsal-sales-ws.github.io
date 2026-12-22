@@ -148,7 +148,7 @@ var UNSUB=null;if(AU)UNSUB=AU.onAuthStateChanged(async function(u){UNS.forEach(f
 
  U={isOwner:async function(){return OWN},id:async function(){return ME},profiles:async function(){return {}}};
  msg('جارٍ تحميل البيانات…');
- if(OWN)localStorage.setItem('vscope','{"t":"all"}');
+ if(OWN)localStorage.setItem('vscope','{"t":"all"}');window.vOWN=OWN;
  if(OWN&&window.vLOADER)return boot(u);
  if(OWN){try{if(window.vSyncDown&&await vSyncDown())return}catch(e){}PERM=null;unlock();admin();pres();outB();if(window.vSyncUp)vSyncUp();return}
  step('perms');UNS.push(DB.doc('perms/'+ME).onSnapshot(async function(s){PS=s.exists?s.data():null;step('perms-ok');
@@ -161,7 +161,7 @@ var UNSUB=null;if(AU)UNSUB=AU.onAuthStateChanged(async function(u){UNS.forEach(f
  },function(){msg('','<span class="st">حسابك ('+esc(u.email||'')+') بانتظار موافقة المسؤول. سيُفتح لك الموقع تلقائيًا بعد الموافقة.</span>'+outL())}));
 });
 
-var VER='1797931907';
+var VER='1797932143';
 function rlOk(why){try{var a=JSON.parse(sessionStorage.getItem('vrl')||'[]').filter(function(t){return Date.now()-t<60000});if(a.length>=2){console.log('reload blocked',why);vErr('loop:'+why);return false}a.push(Date.now());sessionStorage.setItem('vrl',JSON.stringify(a));return true}catch(e){return false}}
 window.vRlOk=rlOk;
 var LAST=Date.now();['pointerdown','keydown','input','change'].forEach(function(t){document.addEventListener(t,function(){LAST=Date.now()},true)});
