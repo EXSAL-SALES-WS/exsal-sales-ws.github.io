@@ -32,7 +32,7 @@ var SPEC={
  'ls:contests_v1':{g:'any',t:'contests'},
  'ls:ctarget_v1':{g:'any',t:'keys'},
  'ls:ctm_v1':{g:'any',t:'keys2'},
- 'ls:gmonths_v1':{g:'any',t:'shared'},'ls:itmcom_v1':{g:'any',t:'shared'},'ls:aco_v1':{g:'any',t:'shared'},'ls:mig_v3':{g:'any',t:'shared'},'ls:mig_v4':{g:'any',t:'shared'},
+ 'ls:gmonths_v1':{g:'any',t:'shared'},'ls:itmcom_v1':{g:'any',t:'shared'},'ls:aco_v1':{g:'any',t:'shared'},'ls:mig_v3':{g:'any',t:'shared'},'ls:mig_v4':{g:'any',t:'shared'},'ls:icls_v1':{g:'any',t:'shared'},
  'st:hist':{g:'any',t:'hist'},'st:cd':{g:'any',t:'cd'},'st:G':{g:'any',t:'G'},'st:CT0':{g:'any',t:'keys'}
 };
 function S(x){return String(x==null?'':x)}
@@ -164,7 +164,7 @@ var UNSUB=null;if(AU)UNSUB=AU.onAuthStateChanged(async function(u){UNS.forEach(f
  },function(){msg('','<span class="st">حسابك ('+esc(u.email||'')+') بانتظار موافقة المسؤول. سيُفتح لك الموقع تلقائيًا بعد الموافقة.</span>'+outL())}));
 });
 
-var VER='1798037986';
+var VER='1798050203';
 if(window.vLOADER&&VER.indexOf('@')<0){try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(v){v=String(v||'').trim();if(!v||v===VER||!/^\d+$/.test(v)||+v<+VER)return;try{if(sessionStorage.getItem('vupd0')===v)return;sessionStorage.setItem('vupd0',v)}catch(e){return}location.replace(location.pathname+'?v='+v+location.hash)}).catch(function(){})}catch(e){}}
 function rlOk(why){try{var a=JSON.parse(sessionStorage.getItem('vrl')||'[]').filter(function(t){return Date.now()-t<60000});if(a.length>=2){console.log('reload blocked',why);vErr('loop:'+why);return false}a.push(Date.now());sessionStorage.setItem('vrl',JSON.stringify(a));return true}catch(e){return false}}
 window.vRlOk=rlOk;
@@ -188,7 +188,7 @@ async function decB(k,ab){var key=await crypto.subtle.importKey('raw',ub(k),'AES
  var pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},key,buf.slice(12));
  return await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).text()}
 async function wipe(){var ks=['sales','cst','debts','debt','stock','wkw','stc'];for(var i=0;i<ks.length;i++){await new Promise(function(res){try{var r=indexedDB.open('wsales',1);r.onupgradeneeded=function(){r.result.createObjectStore('kv')};r.onsuccess=function(){try{var tx=r.result.transaction('kv','readwrite');tx.objectStore('kv').delete(ks[i]);tx.oncomplete=res;tx.onerror=res}catch(e){res()}};r.onerror=res}catch(e){res()}})}
- ['roster_v2','gmonths_v1','contests_v1','ctarget_v1','ctm_v1','itmcom_v1','aco_v1','wkman_v1','vwknw_v1','vwkfz_v2','vwkfc_v2','vwkfc_v3','vwkfc_v4','mig_v3','mig_v4','vdaily_v2','fbkv','goals_v1'].forEach(function(k){localStorage.removeItem(k)})}
+ ['roster_v2','gmonths_v1','contests_v1','ctarget_v1','ctm_v1','itmcom_v1','aco_v1','wkman_v1','vwknw_v1','vwkfz_v2','vwkfc_v2','vwkfc_v3','vwkfc_v4','mig_v3','mig_v4','vdaily_v2','fbkv','goals_v1','icls_v1'].forEach(function(k){localStorage.removeItem(k)})}
 function J(x){return JSON.stringify(x).replace(/</g,'\\u003c')}
 function rep(h,a,b){var i=h.indexOf(a);return i<0?h:h.slice(0,i)+b+h.slice(i+a.length)}
 async function boot(u){try{
