@@ -164,7 +164,7 @@ var UNSUB=null;if(AU)UNSUB=AU.onAuthStateChanged(async function(u){UNS.forEach(f
  },function(){msg('','<span class="st">حسابك ('+esc(u.email||'')+') بانتظار موافقة المسؤول. سيُفتح لك الموقع تلقائيًا بعد الموافقة.</span>'+outL())}));
 });
 
-var VER='1798271293';
+var VER='1798271842';
 if(window.vLOADER&&VER.indexOf('@')<0){try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(v){v=String(v||'').trim();if(!v||v===VER||!/^\d+$/.test(v)||+v<+VER)return;try{if(sessionStorage.getItem('vupd0')===v)return;sessionStorage.setItem('vupd0',v)}catch(e){return}location.replace(location.pathname+'?v='+v+location.hash)}).catch(function(){})}catch(e){}}
 function rlOk(why){try{var a=JSON.parse(sessionStorage.getItem('vrl')||'[]').filter(function(t){return Date.now()-t<60000});if(a.length>=2){console.log('reload blocked',why);vErr('loop:'+why);return false}a.push(Date.now());sessionStorage.setItem('vrl',JSON.stringify(a));return true}catch(e){return false}}
 window.vRlOk=rlOk;
