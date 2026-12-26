@@ -164,13 +164,12 @@ var UNSUB=null;if(AU)UNSUB=AU.onAuthStateChanged(async function(u){UNS.forEach(f
  },function(){msg('','<span class="st">حسابك ('+esc(u.email||'')+') بانتظار موافقة المسؤول. سيُفتح لك الموقع تلقائيًا بعد الموافقة.</span>'+outL())}));
 });
 
-var VER='1798285084';
-if(window.vLOADER&&VER.indexOf('@')<0){try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(v){v=String(v||'').trim();if(!v||v===VER||!/^\d+$/.test(v)||+v<+VER)return;try{var k0='vupd0:'+v,n0=+(sessionStorage.getItem(k0)||0);if(n0>=4)return;sessionStorage.setItem(k0,n0+1)}catch(e){return}location.replace(location.pathname+'?v='+v+'&r='+Date.now()+location.hash)}).catch(function(){})}catch(e){}}
+var VER='1798285639';
 function rlOk(why){try{var a=JSON.parse(sessionStorage.getItem('vrl')||'[]').filter(function(t){return Date.now()-t<60000});if(a.length>=2){console.log('reload blocked',why);vErr('loop:'+why);return false}a.push(Date.now());sessionStorage.setItem('vrl',JSON.stringify(a));return true}catch(e){return false}}
 window.vRlOk=rlOk;
 var LAST=Date.now();['pointerdown','keydown','input','change'].forEach(function(t){document.addEventListener(t,function(){LAST=Date.now()},true)});
 function idle(){var a=document.getElementById('vAdm');if(a&&a.classList.contains('on'))return false;if(typeof DRF!=='undefined'&&Object.keys(DRF).length)return false;var si=document.getElementById('vSyncI');if(si&&si.className==='s1')return false;var e=document.activeElement;if(e&&/INPUT|TEXTAREA|SELECT/.test(e.tagName)&&!document.hidden)return false;return document.hidden||Date.now()-LAST>5000}
-function goNew(v){try{var k1='vupd:'+v,n1=+(sessionStorage.getItem(k1)||0);if(n1>=4)return;sessionStorage.setItem(k1,n1+1)}catch(e){return}var t=document.createElement('div');t.style.cssText='position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:100001;background:#1b1840;color:#fff;padding:10px 18px;border-radius:999px;font-weight:700;direction:rtl';t.textContent='⟳ يوجد تحديث جديد للموقع، جارٍ التحديث…';document.body.appendChild(t);setTimeout(function(){location.replace(location.pathname+'?v='+v+'&r='+Date.now())},1200)}
+function goNew(v){try{var k1='vupd:'+v,n1=+(sessionStorage.getItem(k1)||0);if(n1>=4)return;sessionStorage.setItem(k1,n1+1)}catch(e){return}setTimeout(function(){location.replace(location.pathname+'?v='+v+'&r='+Date.now())},50)}
 var PEND=null;
 async function chkVer(){if(window.vLOADER||VER.indexOf('@')>=0)return;try{var r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;var v=(await r.text()).trim();if(v&&v!==VER&&/^\d+$/.test(v))PEND=v}catch(e){}
  if(!PEND&&!OWN&&window.vSyncDown&&PERM&&Date.now()-(window.__vdc||0)>60000){window.__vdc=Date.now();try{if(await vSyncDown('ask'))PEND='data'}catch(e){}}
@@ -182,7 +181,8 @@ function live(){if(LIVE||OWN||window.vLOADER||!DB||!PERM)return;LIVE=true;var fi
 window.vLive=live;document.addEventListener('visibilitychange',function(){if(!document.hidden)setTimeout(chkVer,500)});
 function sig(p){return 'p3|'+JSON.stringify(p.scope||{t:'none'})+'|'+JSON.stringify(p.tabs||null)}
 function ub(k){return Uint8Array.from(atob(k.replace(/-/g,'+').replace(/_/g,'/')),function(c){return c.charCodeAt(0)})}
-async function dec(k,f){return decB(k,await (await fetch(f+'?v='+VER)).arrayBuffer())}
+var LVP=null;function lv(){if(!LVP)LVP=Promise.race([fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){t=(t||'').trim();return /^\d+$/.test(t)&&!(VER.indexOf('@')<0&&+t<+VER)?t:VER}).catch(function(){return VER}),new Promise(function(r){setTimeout(function(){r(VER)},3000)})]);return LVP}
+async function dec(k,f){var v=await lv();return decB(k,await (await fetch(f+'?v='+v,v!==VER?{cache:'no-store'}:{})).arrayBuffer())}
 async function decB(k,ab){var key=await crypto.subtle.importKey('raw',ub(k),'AES-GCM',false,['decrypt']);
  var buf=new Uint8Array(ab);
  var pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},key,buf.slice(12));
@@ -205,7 +205,7 @@ async function boot(u){try{
   if(!PS.scope||PS.scope.t==='none'){await wipe();localStorage.setItem('vsig',sig(PS));return msg('','<span class="st">تمت الموافقة على حسابك، لكن المسؤول لم يحدد بعد البيانات التي تراها. سيُفتح لك الموقع تلقائيًا بعد تحديدها.</span>'+outL())}
   var P=window.vPART,sc=PS.scope,tb=PS.tabs||null,sg=sig(PS);
   var wp=localStorage.getItem('vsig')!==sg?wipe().then(function(){localStorage.setItem('vscope',JSON.stringify(sc));localStorage.setItem('vtabs',JSON.stringify(tb));localStorage.setItem('vsig',sg)}):Promise.resolve();
-  step('boot-fetch');var q=await Promise.all([FS.doc('data/_key').get().catch(function(){return null}),fetch('view.enc?v='+VER).then(function(r){return r.arrayBuffer()}),P.getMeta(FS),wp]);
+  step('boot-fetch');var q=await Promise.all([FS.doc('data/_key').get().catch(function(){return null}),lv().then(function(v){return fetch('view.enc?v='+v,v!==VER?{cache:'no-store'}:{})}).then(function(r){return r.arrayBuffer()}),P.getMeta(FS),wp]);
   var k=q[0]&&q[0].exists?q[0].data().k:'';
   if(!k)return msg('','<span class="st">الموقع لم يُفعَّل بعد. تواصل مع مسؤول الموقع.</span>'+outL());
   var meta=q[2];
